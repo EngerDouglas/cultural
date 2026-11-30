@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@theme {
+  --color-rojo: #b22624;
+  --color-crema: #f0e7c5;
+  --color-naranja: #d89c5e;
+  --color-cafe: #491e0d;
+  --color-cafe-oscuro: #2a0f06;
+  --color-papel: #fffdf6;
+  --color-arena: #f6eeda;
+  --color-hueso: #f7f1dc;
+
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-crema font-sans text-cafe antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-naranja);
+    outline-offset: 2px;
+  }
+}
+
+/* Transición entre pantallas: taza de café llenándose */
+.taza-overlay {
+  animation: taza-entrar 200ms ease-out both;
+}
+.taza-overlay--saliendo {
+  animation: taza-salir 450ms ease-in both;
+}
+.taza-liquido {
+  /* 1100ms = LLENADO_MS en TransicionTaza.tsx */
+  animation: taza-llenar 1100ms cubic-bezier(0.45, 0, 0.25, 1) both;
+}
+.taza-ola {
+  animation: taza-ola 900ms linear infinite;
+}
+
+@keyframes taza-entrar {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes taza-salir {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.04); }
+}
+@keyframes taza-llenar {
+  from { transform: translateY(110px); }
+  to { transform: translateY(0); }
+}
+@keyframes taza-ola {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50px); }
+}
+
+/* Granos de café cayendo en la portada */
+.grano-cae {
+  /* --caida: recorrido total, un poco más que el alto de la portada (100svh o su contenido) */
+  --caida: calc(max(100svh, 760px) + 120px);
+  transform: translate3d(0, -80px, 0);
+  animation: grano-caer var(--dur) linear var(--delay) infinite;
+  will-change: transform;
+}
+.grano-vaiven {
+  animation: grano-vaiven calc(var(--dur) / 3) ease-in-out var(--delay) infinite alternate;
+}
+
+@keyframes grano-caer {
+  from { transform: translate3d(0, -80px, 0); }
+  to { transform: translate3d(0, var(--caida), 0); }
+}
+@keyframes grano-vaiven {
+  from { transform: translateX(-14px) rotate(var(--r0)); }
+  to { transform: translateX(14px) rotate(var(--r1)); }
+}
+
+/* Cursor de taza de café en la portada (solo con mouse/trackpad) */
+@media (pointer: fine) {
+  .cursor-taza {
+    cursor: url("/cursores/taza.svg") 14 16, auto;
+  }
+  .cursor-taza :is(a, button, [role="button"]) {
+    cursor: url("/cursores/taza-activa.svg") 14 16, pointer;
+  }
+}
+
+/* Granos decorativos de las secciones: flotan suavemente */
+.grano-flota {
+  transform: rotate(var(--r, 0deg));
+  animation: grano-flotar 4.5s ease-in-out infinite alternate;
+}
+@keyframes grano-flotar {
+  from { transform: translateY(-6px) rotate(calc(var(--r, 0deg) - 8deg)); }
+  to { transform: translateY(6px) rotate(calc(var(--r, 0deg) + 8deg)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grano-flota {
+    animation: none;
+  }
+  .grano-cae {
+    animation: none;
+    top: var(--y-estatico);
+    transform: none;
+  }
+  .grano-vaiven {
+    animation: none;
+    transform: rotate(var(--r0));
+  }
+}
+
+/* Las secciones con ancla no quedan tapadas por el header fijo */
+section[id] {
+  scroll-margin-top: 72px;
+}
+
+@layer utilities {
+  .eyebrow {
+    @apply text-xs font-bold tracking-[0.25em] uppercase md:text-sm;
+  }
+}
