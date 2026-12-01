@@ -1,19 +1,12 @@
-import { CalendarCheck, CalendarX, CircleCheck, Send } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { CalendarCheck, CalendarX, CircleCheck } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Boton } from '../components/Boton'
-import { Campo } from '../components/Campos'
 import { ArcoC, Grano } from '../components/Deco'
 import { BarraSuperior, NavMovil } from '../components/EncabezadoFormulario'
 import { endpoints, enviarFormulario } from '../lib/enviar'
 import { evento, img } from '../lib/evento'
 
 type Respuesta = 'Sí' | 'No'
-
-interface Errores {
-  nombre?: string
-  correo?: string
-  asistira?: string
-}
 
 function OpcionAsistencia({
   activa,
@@ -50,35 +43,18 @@ function OpcionAsistencia({
 }
 
 export function Asistencia() {
-  const [nombre, setNombre] = useState('')
-  const [correo, setCorreo] = useState('')
   const [asistira, setAsistira] = useState<Respuesta | ''>('')
-  const [errores, setErrores] = useState<Errores>({})
   const [enviando, setEnviando] = useState(false)
   const [errorEnvio, setErrorEnvio] = useState('')
   const [listo, setListo] = useState(false)
 
-  function validar(): Errores {
-    const e: Errores = {}
-    if (nombre.trim().length < 3) e.nombre = 'Escribe tu nombre completo.'
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) e.correo = 'Escribe un correo válido.'
-    if (!asistira) e.asistira = 'Elige una opción.'
-    return e
-  }
-
-  async function onSubmit(ev: FormEvent) {
-    ev.preventDefault()
-    const e = validar()
-    setErrores(e)
-    if (Object.keys(e).length > 0) return
+  async function responder(r: Respuesta) {
+    if (enviando) return
+    setAsistira(r)
     setEnviando(true)
     setErrorEnvio('')
     try {
-      await enviarFormulario(endpoints.asistencia, {
-        nombre: nombre.trim(),
-        correo: correo.trim(),
-        asistira,
-      })
+      await enviarFormulario(endpoints.asistencia, { asistira: r })
       setListo(true)
       window.scrollTo({ top: 0 })
     } catch (err) {
@@ -134,7 +110,7 @@ export function Asistencia() {
               <Boton to="/">Volver a la conferencia</Boton>
             </div>
           ) : (
-            <form noValidate onSubmit={onSubmit}>
+            <div>
               <div className="flex flex-col gap-1 border-b border-cafe/10 px-5 py-5 text-sm font-semibold md:flex-row md:justify-between md:px-10 md:py-6">
                 <span className="text-cafe/60">
                   {evento.nombre} · {evento.fechaCorta} · {evento.hora}
@@ -142,66 +118,30 @@ export function Asistencia() {
                 <span className="text-rojo">{evento.lugar}</span>
               </div>
 
-              <div className="flex flex-col gap-7 px-5 pt-6 pb-8 md:gap-8 md:px-10 md:pt-10 md:pb-10">
-                <div className="flex flex-col gap-5 md:flex-row md:gap-4">
-                  <Campo
-                    id="as-nombre"
-                    etiqueta="Nombre completo"
-                    placeholder="Tu nombre y apellido"
-                    autoComplete="name"
-                    value={nombre}
-                    onChange={(e) => setNombre(e.target.value)}
-                    error={errores.nombre}
-                    className="flex-1"
+              <div className="flex flex-col gap-3 px-5 py-8 md:px-10 md:py-10">
+                <div role="radiogroup" aria-label="¿Asistirás a la conferencia?" className="flex flex-col gap-3 md:flex-row">
+                  <OpcionAsistencia
+                    activa={asistira === 'Sí'}
+                    onClick={() => responder('Sí')}
+                    titulo={enviando && asistira === 'Sí' ? 'Enviando…' : 'Sí'}
+                    detalle="Asistiré"
+                    icono={<CalendarCheck size={24} aria-hidden="true" />}
                   />
-                  <Campo
-                    id="as-correo"
-                    type="email"
-                    etiqueta="Correo electrónico"
-                    placeholder="nombre@correo.com"
-                    autoComplete="email"
-                    value={correo}
-                    onChange={(e) => setCorreo(e.target.value)}
-                    error={errores.correo}
-                    className="flex-1"
+                  <OpcionAsistencia
+                    activa={asistira === 'No'}
+                    onClick={() => responder('No')}
+                    titulo={enviando && asistira === 'No' ? 'Enviando…' : 'No'}
+                    detalle="No podré asistir"
+                    icono={<CalendarX size={24} aria-hidden="true" />}
                   />
                 </div>
-
-                <fieldset className="flex flex-col gap-3">
-                  <legend className="mb-3 text-[17px] font-extrabold md:text-[19px]">¿Asistirás a la conferencia?</legend>
-                  <div role="radiogroup" aria-label="¿Asistirás a la conferencia?" className="flex flex-col gap-3 md:flex-row">
-                    <OpcionAsistencia
-                      activa={asistira === 'Sí'}
-                      onClick={() => setAsistira('Sí')}
-                      titulo="Sí, asistiré"
-                      detalle="Cuenten conmigo"
-                      icono={<CalendarCheck size={24} aria-hidden="true" />}
-                    />
-                    <OpcionAsistencia
-                      activa={asistira === 'No'}
-                      onClick={() => setAsistira('No')}
-                      titulo="No podré asistir"
-                      detalle="Esta vez no me es posible"
-                      icono={<CalendarX size={24} aria-hidden="true" />}
-                    />
-                  </div>
-                  {errores.asistira && <p className="text-[13px] font-semibold text-rojo">{errores.asistira}</p>}
-                </fieldset>
+                {errorEnvio && (
+                  <p role="alert" className="text-[13px] font-semibold text-rojo">
+                    {errorEnvio}
+                  </p>
+                )}
               </div>
-
-              <div className="flex rounded-b-[22px] bg-arena px-5 py-6 md:justify-end md:rounded-b-[28px] md:px-10 md:py-6">
-                <div className="flex w-full flex-col gap-2 md:w-auto">
-                  <Boton type="submit" disabled={enviando} className="w-full md:w-auto" icono={<Send size={18} aria-hidden="true" />}>
-                    {enviando ? 'Enviando…' : 'Confirmar'}
-                  </Boton>
-                  {errorEnvio && (
-                    <p role="alert" className="text-[13px] font-semibold text-rojo">
-                      {errorEnvio}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </form>
+            </div>
           )}
         </div>
       </div>
