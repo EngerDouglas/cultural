@@ -1,4 +1,4 @@
-import { Calendar, CircleCheck, Clock4, GraduationCap, MapPin, Mic, Ticket } from 'lucide-react'
+import { Calendar, CircleCheck, Clock4, MapPin, Mic, Ticket } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Boton } from '../components/Boton'
 import { Campo, Casilla, Pildoras, Selector } from '../components/Campos'
@@ -6,7 +6,7 @@ import { BarraSuperior, NavMovil } from '../components/EncabezadoFormulario'
 import { endpoints, enviarFormulario, ErrorEnvio } from '../lib/enviar'
 import { evento, img } from '../lib/evento'
 
-type Perfil = 'estudiante' | 'profesional' | 'otro'
+type Sexo = 'Mujer' | 'Hombre'
 
 const comoSeEntero = ['Redes sociales', 'Por un amigo o compañero', 'En mi universidad', 'Correo o WhatsApp', 'Otro']
 
@@ -79,16 +79,15 @@ function ResumenEvento() {
 interface Errores {
   nombre?: string
   correo?: string
-  telefono?: string
+  sexo?: string
   acepta?: string
 }
 
 export function Reservar() {
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
-  const [telefono, setTelefono] = useState('')
   const [institucion, setInstitucion] = useState('')
-  const [perfil, setPerfil] = useState<Perfil>('estudiante')
+  const [sexo, setSexo] = useState<Sexo | ''>('')
   const [comoSeEnteroValor, setComoSeEntero] = useState('')
   const [acepta, setAcepta] = useState(false)
   const [errores, setErrores] = useState<Errores>({})
@@ -100,7 +99,7 @@ export function Reservar() {
     const e: Errores = {}
     if (nombre.trim().length < 3) e.nombre = 'Escribe tu nombre completo.'
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) e.correo = 'Escribe un correo válido.'
-    if (telefono.replace(/\D/g, '').length < 10) e.telefono = 'Escribe un teléfono de 10 dígitos.'
+    if (!sexo) e.sexo = 'Elige una opción.'
     if (!acepta) e.acepta = 'Necesitamos tu permiso para enviarte la confirmación.'
     return e
   }
@@ -116,17 +115,16 @@ export function Reservar() {
       await enviarFormulario(endpoints.reservas, {
         nombre: nombre.trim(),
         correo: correo.trim(),
-        telefono: telefono.trim(),
         institucion: institucion.trim(),
-        perfil,
+        sexo,
         comoSeEntero: comoSeEnteroValor,
         aceptaAvisos: acepta,
       })
       setListo(true)
       window.scrollTo({ top: 0 })
     } catch (err) {
-      if (err instanceof ErrorEnvio && (err.campo === 'correo' || err.campo === 'telefono')) {
-        setErrores({ [err.campo]: err.message })
+      if (err instanceof ErrorEnvio && err.campo === 'correo') {
+        setErrores({ correo: err.message })
         document.getElementById(err.campo)?.focus()
       } else {
         setErrorEnvio(err instanceof Error ? err.message : 'No pudimos enviar tus datos.')
@@ -200,18 +198,6 @@ export function Reservar() {
 
             <div className="flex flex-col gap-5 md:flex-row md:gap-4">
               <Campo
-                id="telefono"
-                type="tel"
-                etiqueta="Teléfono / WhatsApp"
-                prefijo="+1"
-                placeholder="(809) 000-0000"
-                autoComplete="tel-national"
-                value={telefono}
-                onChange={(e) => setTelefono(e.target.value)}
-                error={errores.telefono}
-                className="flex-1"
-              />
-              <Campo
                 id="institucion"
                 etiqueta="Universidad o institución"
                 placeholder="Opcional"
@@ -220,21 +206,18 @@ export function Reservar() {
                 onChange={(e) => setInstitucion(e.target.value)}
                 className="flex-1"
               />
-            </div>
-
-            <div className="flex flex-col gap-5 md:flex-row md:items-end md:gap-4">
               <div className="flex flex-1 flex-col gap-2">
-                <span className="text-sm font-bold">Participas como</span>
-                <Pildoras<Perfil>
-                  nombre="Participas como"
-                  valor={perfil}
-                  onChange={setPerfil}
+                <span className="text-sm font-bold">Sexo</span>
+                <Pildoras<Sexo>
+                  nombre="Sexo"
+                  valor={sexo}
+                  onChange={setSexo}
                   opciones={[
-                    { valor: 'estudiante', label: 'Estudiante', icono: <GraduationCap size={16} className="text-naranja" aria-hidden="true" /> },
-                    { valor: 'profesional', label: 'Profesional' },
-                    { valor: 'otro', label: 'Otro' },
+                    { valor: 'Mujer', label: 'Mujer' },
+                    { valor: 'Hombre', label: 'Hombre' },
                   ]}
                 />
+                {errores.sexo && <p className="text-[13px] font-semibold text-rojo">{errores.sexo}</p>}
               </div>
             </div>
 
@@ -252,7 +235,7 @@ export function Reservar() {
             {/* Pie: casilla + botón (fijo abajo en móvil) */}
             <div className="flex flex-col gap-2">
               <Casilla marcada={acepta} onChange={setAcepta}>
-                Acepto recibir la confirmación y avisos del evento por correo o WhatsApp.
+                Acepto recibir la confirmación y avisos del evento por correo.
               </Casilla>
               {errores.acepta && <p className="text-[13px] font-semibold text-rojo">{errores.acepta}</p>}
             </div>
