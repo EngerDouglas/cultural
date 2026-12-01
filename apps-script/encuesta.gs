@@ -26,9 +26,6 @@ const COLUMNAS = [
   ['mejoras', '6. Qué mejoraría'],
   ['recomendaria', '7. Recomendaría / asistiría a otro evento'],
   ['comoSeEntero', '8. Cómo se enteró'],
-  ['nombre', 'Nombre'],
-  ['correo', 'Correo'],
-  ['avisos', 'Quiere recibir avisos'],
 ]
 
 function doPost(e) {

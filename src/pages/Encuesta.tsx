@@ -1,7 +1,7 @@
 import { CircleCheck, Send } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Boton } from '../components/Boton'
-import { Campo, Casilla, Pildoras, PildorasMultiples } from '../components/Campos'
+import { Pildoras, PildorasMultiples } from '../components/Campos'
 import { ArcoC, Grano } from '../components/Deco'
 import { BarraSuperior, NavMovil } from '../components/EncabezadoFormulario'
 import { endpoints, enviarFormulario } from '../lib/enviar'
@@ -37,9 +37,6 @@ const preguntas: Def[] = [
 export function Encuesta() {
   const [respuestas, setRespuestas] = useState<Record<string, string>>({})
   const [seleccion, setSeleccion] = useState<Record<string, string[]>>({})
-  const [nombre, setNombre] = useState('')
-  const [correo, setCorreo] = useState('')
-  const [avisos, setAvisos] = useState(false)
   const [faltan, setFaltan] = useState<string[]>([])
   const [enviando, setEnviando] = useState(false)
   const [errorEnvio, setErrorEnvio] = useState('')
@@ -66,9 +63,6 @@ export function Encuesta() {
     try {
       await enviarFormulario(endpoints.encuesta, {
         ...Object.fromEntries(preguntas.map((p) => [p.clave, p.multiple ? seleccion[p.clave] : respuestas[p.clave]])),
-        nombre: nombre.trim(),
-        correo: correo.trim(),
-        avisos,
       })
       setListo(true)
       window.scrollTo({ top: 0 })
@@ -102,7 +96,6 @@ export function Encuesta() {
           <div className="w-full">
             <NavMovil />
           </div>
-          <img src={img.wordmarkCrema} alt="Cultural" className="w-[120px] md:w-[170px]" />
           <h1 className="text-[28px] font-extrabold tracking-tight text-crema md:text-5xl">Encuesta de satisfacción</h1>
           <p className="max-w-[620px] text-[15px] leading-normal text-crema/80 md:text-lg">
             Gracias por acompañarnos. Tu opinión nos ayuda a mejorar las próximas ediciones.
@@ -160,40 +153,9 @@ export function Encuesta() {
                     </Pregunta>
                   </div>
                 ))}
-
-                <div className="flex flex-col gap-4 border-t border-cafe/10 pt-7">
-                  <p className="flex items-center gap-2.5">
-                    <span className="text-[17px] font-extrabold md:text-[19px]">Sobre ti</span>
-                    <span className="text-sm text-cafe/50">(opcional)</span>
-                  </p>
-                  <div className="flex flex-col gap-4 md:flex-row">
-                    <Campo
-                      id="enc-nombre"
-                      etiqueta="Nombre"
-                      placeholder="Tu nombre"
-                      autoComplete="name"
-                      value={nombre}
-                      onChange={(e) => setNombre(e.target.value)}
-                      className="flex-1"
-                    />
-                    <Campo
-                      id="enc-correo"
-                      type="email"
-                      etiqueta="Correo electrónico"
-                      placeholder="nombre@correo.com"
-                      autoComplete="email"
-                      value={correo}
-                      onChange={(e) => setCorreo(e.target.value)}
-                      className="flex-1"
-                    />
-                  </div>
-                </div>
               </div>
 
-              <div className="flex flex-col items-start gap-5 rounded-b-[22px] bg-arena px-5 py-6 md:flex-row md:items-center md:justify-between md:gap-6 md:rounded-b-[28px] md:px-10 md:py-6">
-                <Casilla marcada={avisos} onChange={setAvisos}>
-                  Quiero recibir información de próximos eventos de {evento.organiza}
-                </Casilla>
+              <div className="flex rounded-b-[22px] bg-arena px-5 py-6 md:justify-end md:rounded-b-[28px] md:px-10 md:py-6">
                 <div className="flex w-full flex-col gap-2 md:w-auto">
                   <Boton type="submit" disabled={enviando} className="w-full md:w-auto" icono={<Send size={18} aria-hidden="true" />}>
                     {enviando ? 'Enviando…' : 'Enviar encuesta'}
