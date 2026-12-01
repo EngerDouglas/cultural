@@ -1,3 +1,12 @@
+/** Error devuelto por el servidor; `campo` indica qué dato rechazó (p. ej. correo repetido). */
+export class ErrorEnvio extends Error {
+  campo?: string
+  constructor(mensaje: string, campo?: string) {
+    super(mensaje)
+    this.campo = campo
+  }
+}
+
 /**
  * Envía un formulario como JSON al endpoint configurado en las variables de entorno.
  *
@@ -28,7 +37,7 @@ export async function enviarFormulario(url: string | undefined, datos: unknown):
   if (!res.ok) throw new Error('No pudimos enviar tus datos. Intenta de nuevo.')
   if (esAppsScript) {
     const r = await res.json().catch(() => null)
-    if (!r?.ok) throw new Error('No pudimos enviar tus datos. Intenta de nuevo.')
+    if (!r?.ok) throw new ErrorEnvio(r?.mensaje || 'No pudimos enviar tus datos. Intenta de nuevo.', r?.campo)
   }
 }
 

@@ -39,6 +39,21 @@ function doPost(e) {
       hoja.getRange(1, 1, 1, COLUMNAS.length + 1).setFontWeight('bold')
     }
 
+    // No permitir correo ni teléfono repetidos
+    const correo = normalizarCorreo(datos.correo)
+    const telefono = normalizarTelefono(datos.telefono)
+    if (hoja.getLastRow() > 1) {
+      const filas = hoja.getRange(2, 1, hoja.getLastRow() - 1, COLUMNAS.length + 1).getDisplayValues()
+      const iCorreo = 1 + COLUMNAS.findIndex((c) => c[0] === 'correo')
+      const iTelefono = 1 + COLUMNAS.findIndex((c) => c[0] === 'telefono')
+      if (correo && filas.some((f) => normalizarCorreo(f[iCorreo]) === correo)) {
+        return respuesta({ ok: false, campo: 'correo', mensaje: 'Este correo ya tiene una reservación.' })
+      }
+      if (telefono && filas.some((f) => normalizarTelefono(f[iTelefono]) === telefono)) {
+        return respuesta({ ok: false, campo: 'telefono', mensaje: 'Este teléfono ya tiene una reservación.' })
+      }
+    }
+
     const fila = [new Date()].concat(
       COLUMNAS.map(([clave]) => {
         const v = datos[clave]
@@ -56,6 +71,15 @@ function doPost(e) {
   } finally {
     lock.releaseLock()
   }
+}
+
+function normalizarCorreo(v) {
+  return String(v || '').trim().toLowerCase()
+}
+
+// Solo dígitos y los últimos 10: "+1 (809) 555-1234" y "8095551234" cuentan como el mismo
+function normalizarTelefono(v) {
+  return String(v || '').replace(/\D/g, '').slice(-10)
 }
 
 function respuesta(obj) {

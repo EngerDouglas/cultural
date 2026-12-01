@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Boton } from '../components/Boton'
 import { Campo, Casilla, Pildoras, Selector } from '../components/Campos'
 import { BarraSuperior, NavMovil } from '../components/EncabezadoFormulario'
-import { endpoints, enviarFormulario } from '../lib/enviar'
+import { endpoints, enviarFormulario, ErrorEnvio } from '../lib/enviar'
 import { evento, img } from '../lib/evento'
 
 type Perfil = 'estudiante' | 'profesional' | 'otro'
@@ -125,7 +125,12 @@ export function Reservar() {
       setListo(true)
       window.scrollTo({ top: 0 })
     } catch (err) {
-      setErrorEnvio(err instanceof Error ? err.message : 'No pudimos enviar tus datos.')
+      if (err instanceof ErrorEnvio && (err.campo === 'correo' || err.campo === 'telefono')) {
+        setErrores({ [err.campo]: err.message })
+        document.getElementById(err.campo)?.focus()
+      } else {
+        setErrorEnvio(err instanceof Error ? err.message : 'No pudimos enviar tus datos.')
+      }
     } finally {
       setEnviando(false)
     }
