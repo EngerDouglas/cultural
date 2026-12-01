@@ -17,12 +17,19 @@ export async function enviarFormulario(url: string | undefined, datos: unknown):
     throw new Error('El formulario no está conectado todavía. Intenta más tarde.')
   }
 
+  // Google Apps Script no responde al preflight CORS: con text/plain el navegador
+  // no lo envía y el script igual recibe el JSON en e.postData.contents.
+  const esAppsScript = url.includes('script.google.com')
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': esAppsScript ? 'text/plain;charset=utf-8' : 'application/json' },
     body: JSON.stringify(datos),
   })
   if (!res.ok) throw new Error('No pudimos enviar tus datos. Intenta de nuevo.')
+  if (esAppsScript) {
+    const r = await res.json().catch(() => null)
+    if (!r?.ok) throw new Error('No pudimos enviar tus datos. Intenta de nuevo.')
+  }
 }
 
 export const endpoints = {

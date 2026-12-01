@@ -1,127 +1,92 @@
-import { CircleCheck, Coffee, Send } from 'lucide-react'
+import { CircleCheck, Send } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Boton } from '../components/Boton'
-import { Campo, Casilla, Pildoras } from '../components/Campos'
+import { Campo, Casilla, Pildoras, PildorasMultiples } from '../components/Campos'
 import { ArcoC, Grano } from '../components/Deco'
 import { BarraSuperior, NavMovil } from '../components/EncabezadoFormulario'
 import { endpoints, enviarFormulario } from '../lib/enviar'
 import { evento, img } from '../lib/evento'
 
-function Pregunta({ titulo, children, error }: { titulo: string; children: ReactNode; error?: boolean }) {
+function Pregunta({ titulo, ayuda, children, error }: { titulo: string; ayuda?: string; children: ReactNode; error?: boolean }) {
   return (
     <fieldset className="flex flex-col gap-4">
-      <legend className="mb-4 text-[17px] leading-snug font-extrabold md:text-[19px]">{titulo}</legend>
+      <legend className="mb-4 text-[17px] leading-snug font-extrabold md:text-[19px]">
+        {titulo}
+        {ayuda && <span className="mt-1 block text-sm font-semibold text-cafe/50">{ayuda}</span>}
+      </legend>
       {children}
-      {error && <p className="-mt-1 text-[13px] font-semibold text-rojo">Elige una opción.</p>}
+      {error && <p className="-mt-1 text-[13px] font-semibold text-rojo">Responde esta pregunta.</p>}
     </fieldset>
   )
 }
 
-function Tazas({ nombre, valor, onChange }: { nombre: string; valor: number; onChange: (v: number) => void }) {
-  return (
-    <div role="radiogroup" aria-label={nombre} className="flex gap-2.5 md:gap-3">
-      {[1, 2, 3, 4, 5].map((n) => {
-        const llena = n <= valor
-        return (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={n === valor}
-            aria-label={`${n} de 5`}
-            onClick={() => onChange(n)}
-            className={`flex size-[54px] items-center justify-center rounded-2xl transition-colors md:size-16 ${
-              llena ? 'bg-rojo text-crema' : 'border border-cafe/15 bg-arena text-cafe/35 hover:text-cafe/60'
-            }`}
-          >
-            <Coffee size={28} aria-hidden="true" />
-          </button>
-        )
-      })}
-    </div>
-  )
-}
+/** Preguntas de una sola opción (1–8). La clave es el nombre del campo que se envía. */
+const unicas = [
+  { clave: 'satisfaccion', titulo: '¿Qué tan satisfecho(a) quedaste con la conferencia?', opciones: ['Muy satisfecho', 'Satisfecho', 'Neutral', 'Insatisfecho'] },
+  { clave: 'conferencista', titulo: `¿Cómo calificas la presentación de ${evento.conferencista.nombre}?`, opciones: ['Excelente', 'Buena', 'Regular', 'Por mejorar'] },
+  { clave: 'organizacion', titulo: '¿Cómo calificas la organización del evento?', opciones: ['Excelente', 'Buena', 'Regular', 'Por mejorar'] },
+  { clave: 'claridad', titulo: '¿Qué tan claro te resultó el tema “La marca como participante cultural”?', opciones: ['Muy claro', 'Algo claro', 'Poco claro'] },
+  { clave: 'utilidadCaso', titulo: `¿Qué tan útil fue el caso de ${evento.marca} como referente?`, opciones: ['Muy útil', 'Útil', 'Poco útil'] },
+  { clave: 'duracion', titulo: '¿Cómo evalúas la duración de la conferencia?', opciones: ['Muy corta', 'Adecuada', 'Muy larga'] },
+  { clave: 'recomendacion', titulo: '¿Qué tan probable es que recomiendes esta conferencia?', opciones: ['Muy probable', 'Probable', 'Poco probable', 'Nada probable'] },
+  { clave: 'comoSeEntero', titulo: '¿Cómo te enteraste del evento?', opciones: ['Redes sociales', 'Universidad o institución', 'Amigos o colegas', 'Otro'] },
+] as const
 
-function Escala({ valor, onChange }: { valor: number | null; onChange: (v: number) => void }) {
-  const boton = (n: number) => (
-    <button
-      key={n}
-      type="button"
-      role="radio"
-      aria-checked={valor === n}
-      onClick={() => onChange(n)}
-      className={`flex h-12 flex-1 items-center justify-center rounded-xl text-base transition-colors md:h-[52px] ${
-        valor === n ? 'bg-rojo font-extrabold text-crema' : 'bg-arena font-bold text-cafe hover:bg-[#efe3c6]'
-      }`}
-    >
-      {n}
-    </button>
-  )
-  const numeros = Array.from({ length: 11 }, (_, i) => i)
-  return (
-    <div role="radiogroup" aria-label="Del 0 al 10" className="flex flex-col gap-2">
-      {/* Móvil: dos filas */}
-      <div className="flex gap-2 md:hidden">{numeros.slice(0, 6).map(boton)}</div>
-      <div className="flex gap-2 md:hidden">{numeros.slice(6).map(boton)}</div>
-      {/* Escritorio: una fila */}
-      <div className="hidden gap-2 md:flex">{numeros.map(boton)}</div>
-      <div className="flex justify-between text-[13px] text-cafe/60">
-        <span>Nada probable</span>
-        <span>Muy probable</span>
-      </div>
-    </div>
-  )
-}
+/** Selección múltiple (9–10) */
+const multiples = [
+  { clave: 'temasInteres', titulo: '¿Qué temas te resultaron más interesantes?', opciones: ['Identidad', 'Tradiciones', 'Cultura', 'Café como símbolo dominicano'] },
+  { clave: 'mejoras', titulo: '¿Qué mejorarías para la próxima edición?', opciones: ['Más interacción', 'Más ejemplos de marcas', 'Mejor sonido o espacio', 'Más tiempo para preguntas', 'Nada'], exclusiva: 'Nada' },
+] as const
 
-type Claridad = 'mucho' | 'en-parte' | 'poco'
-type Organizacion = 'excelente' | 'buena' | 'regular' | 'por-mejorar'
-type SiNo = 'si' | 'no'
+/** Sí / No (11–15) */
+const siNo = [
+  { clave: 'cambioVisionMarcas', titulo: '¿Cambió tu forma de ver a las marcas después de la conferencia?' },
+  { clave: 'marcaParteCultura', titulo: '¿Consideras que una marca puede ser parte de la cultura de un país?' },
+  { clave: 'ejemplosAyudaron', titulo: '¿Los ejemplos presentados te ayudaron a entender el concepto?' },
+  { clave: 'asistiriaOtro', titulo: `¿Asistirías a otro evento de ${evento.organiza}?` },
+  { clave: 'estudiante', titulo: '¿Eres estudiante?' },
+] as const
 
-const areaTexto =
-  'h-[120px] w-full resize-none rounded-2xl border-[1.5px] border-cafe/15 bg-white px-5 py-4 text-[15px] text-cafe placeholder:text-cafe/40 outline-none focus:border-2 focus:border-rojo'
+const opcionesSiNo = [
+  { valor: 'Sí', label: 'Sí' },
+  { valor: 'No', label: 'No' },
+]
 
 export function Encuesta() {
-  const [satisfaccion, setSatisfaccion] = useState(0)
-  const [conferencista, setConferencista] = useState(0)
-  const [claridad, setClaridad] = useState<Claridad | ''>('')
-  const [organizacion, setOrganizacion] = useState<Organizacion | ''>('')
-  const [recomendacion, setRecomendacion] = useState<number | null>(null)
-  const [gusto, setGusto] = useState('')
-  const [mejorar, setMejorar] = useState('')
+  const [respuestas, setRespuestas] = useState<Record<string, string>>({})
+  const [seleccion, setSeleccion] = useState<Record<string, string[]>>({})
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
-  const [estudiante, setEstudiante] = useState<SiNo | ''>('')
   const [avisos, setAvisos] = useState(false)
   const [faltan, setFaltan] = useState<string[]>([])
   const [enviando, setEnviando] = useState(false)
   const [errorEnvio, setErrorEnvio] = useState('')
   const [listo, setListo] = useState(false)
 
+  const responder = (clave: string, v: string) => setRespuestas((r) => ({ ...r, [clave]: v }))
+  const seleccionar = (clave: string, v: string[]) => setSeleccion((r) => ({ ...r, [clave]: v }))
+
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault()
-    const f: string[] = []
-    if (!satisfaccion) f.push('satisfaccion')
-    if (!conferencista) f.push('conferencista')
-    if (!claridad) f.push('claridad')
-    if (!organizacion) f.push('organizacion')
-    if (recomendacion === null) f.push('recomendacion')
+    const f: string[] = [
+      ...[...unicas, ...siNo].filter((p) => !respuestas[p.clave]).map((p) => p.clave),
+      ...multiples.filter((p) => !seleccion[p.clave]?.length).map((p) => p.clave),
+    ]
     setFaltan(f)
-    if (f.length) return
+    if (f.length) {
+      document.getElementById(`p-${f[0]}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
 
     setEnviando(true)
     setErrorEnvio('')
     try {
       await enviarFormulario(endpoints.encuesta, {
-        satisfaccion,
-        conferencista,
-        claridad,
-        organizacion,
-        recomendacion,
-        gusto: gusto.trim(),
-        mejorar: mejorar.trim(),
+        ...Object.fromEntries(unicas.map((p) => [p.clave, respuestas[p.clave]])),
+        ...Object.fromEntries(multiples.map((p) => [p.clave, seleccion[p.clave]])),
+        ...Object.fromEntries(siNo.map((p) => [p.clave, respuestas[p.clave]])),
         nombre: nombre.trim(),
         correo: correo.trim(),
-        estudiante,
         avisos,
       })
       setListo(true)
@@ -187,83 +152,62 @@ export function Encuesta() {
               </div>
 
               <div className="flex flex-col gap-8 px-5 pt-6 pb-8 md:gap-10 md:px-10 md:pt-10 md:pb-12">
-                <Pregunta titulo="1. ¿Qué tan satisfecho(a) quedaste con la conferencia?" error={faltan.includes('satisfaccion')}>
-                  <Tazas nombre="Satisfacción con la conferencia" valor={satisfaccion} onChange={setSatisfaccion} />
-                  <div className="flex w-[310px] justify-between text-[13px] text-cafe/60 md:w-[368px]">
-                    <span>Nada satisfecho</span>
-                    <span>Muy satisfecho</span>
+                {unicas.map((p, i) => (
+                  <div key={p.clave} id={`p-${p.clave}`}>
+                    <Pregunta titulo={`${i + 1}. ${p.titulo}`} error={faltan.includes(p.clave)}>
+                      <Pildoras
+                        nombre={p.titulo}
+                        valor={respuestas[p.clave] ?? ''}
+                        onChange={(v) => responder(p.clave, v)}
+                        apiladas={p.opciones.length > 3}
+                        opciones={p.opciones.map((o) => ({ valor: o, label: o }))}
+                      />
+                    </Pregunta>
                   </div>
-                </Pregunta>
+                ))}
 
-                <Pregunta
-                  titulo={`2. ¿Cómo calificas la presentación de ${evento.conferencista.nombre}?`}
-                  error={faltan.includes('conferencista')}
-                >
-                  <Tazas nombre="Calificación de la conferencista" valor={conferencista} onChange={setConferencista} />
-                </Pregunta>
+                {multiples.map((p, i) => (
+                  <div key={p.clave} id={`p-${p.clave}`}>
+                    <Pregunta
+                      titulo={`${unicas.length + i + 1}. ${p.titulo}`}
+                      ayuda="Puedes marcar varias."
+                      error={faltan.includes(p.clave)}
+                    >
+                      <PildorasMultiples
+                        nombre={p.titulo}
+                        opciones={[...p.opciones]}
+                        valores={seleccion[p.clave] ?? []}
+                        onChange={(v) => seleccionar(p.clave, v)}
+                        exclusiva={'exclusiva' in p ? p.exclusiva : undefined}
+                      />
+                    </Pregunta>
+                  </div>
+                ))}
 
-                <Pregunta
-                  titulo="3. ¿El tema “La marca como participante cultural” te resultó claro y útil?"
-                  error={faltan.includes('claridad')}
-                >
-                  <Pildoras<Claridad>
-                    nombre="Claridad del tema"
-                    valor={claridad}
-                    onChange={setClaridad}
-                    opciones={[
-                      { valor: 'mucho', label: 'Sí, mucho' },
-                      { valor: 'en-parte', label: 'En parte' },
-                      { valor: 'poco', label: 'Poco' },
-                    ]}
-                  />
-                </Pregunta>
-
-                <Pregunta titulo="4. ¿Cómo calificas la organización del evento?" error={faltan.includes('organizacion')}>
-                  <Pildoras<Organizacion>
-                    nombre="Organización del evento"
-                    valor={organizacion}
-                    onChange={setOrganizacion}
-                    apiladas
-                    opciones={[
-                      { valor: 'excelente', label: 'Excelente' },
-                      { valor: 'buena', label: 'Buena' },
-                      { valor: 'regular', label: 'Regular' },
-                      { valor: 'por-mejorar', label: 'Por mejorar' },
-                    ]}
-                  />
-                </Pregunta>
-
-                <Pregunta
-                  titulo="5. Del 0 al 10, ¿qué tan probable es que recomiendes esta conferencia?"
-                  error={faltan.includes('recomendacion')}
-                >
-                  <Escala valor={recomendacion} onChange={setRecomendacion} />
-                </Pregunta>
-
-                <div className="flex flex-col gap-4">
-                  <label htmlFor="gusto" className="text-[17px] font-extrabold md:text-[19px]">
-                    6. ¿Qué fue lo que más te gustó?
-                  </label>
-                  <textarea
-                    id="gusto"
-                    value={gusto}
-                    onChange={(e) => setGusto(e.target.value)}
-                    placeholder="Cuéntanos (opcional)"
-                    className={areaTexto}
-                  />
-                </div>
-
-                <div className="flex flex-col gap-4">
-                  <label htmlFor="mejorar" className="text-[17px] font-extrabold md:text-[19px]">
-                    7. ¿Qué podemos mejorar para la próxima edición?
-                  </label>
-                  <textarea
-                    id="mejorar"
-                    value={mejorar}
-                    onChange={(e) => setMejorar(e.target.value)}
-                    placeholder="Escribe tu sugerencia (opcional)"
-                    className={areaTexto}
-                  />
+                <div className="flex flex-col gap-6 border-t border-cafe/10 pt-7">
+                  {siNo.map((p, i) => (
+                    <div
+                      key={p.clave}
+                      id={`p-${p.clave}`}
+                      className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-6"
+                    >
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[16px] leading-snug font-extrabold md:text-[17px]">
+                          {unicas.length + multiples.length + i + 1}. {p.titulo}
+                        </span>
+                        {faltan.includes(p.clave) && (
+                          <span className="text-[13px] font-semibold text-rojo">Responde esta pregunta.</span>
+                        )}
+                      </div>
+                      <Pildoras
+                        nombre={p.titulo}
+                        valor={respuestas[p.clave] ?? ''}
+                        onChange={(v) => responder(p.clave, v)}
+                        className="shrink-0"
+                        opciones={opcionesSiNo}
+                      />
+                    </div>
+                  ))}
                 </div>
 
                 <div className="flex flex-col gap-4 border-t border-cafe/10 pt-7">
@@ -292,18 +236,6 @@ export function Encuesta() {
                       className="flex-1"
                     />
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm font-bold">¿Eres estudiante?</span>
-                    <Pildoras<SiNo>
-                      nombre="¿Eres estudiante?"
-                      valor={estudiante}
-                      onChange={setEstudiante}
-                      opciones={[
-                        { valor: 'si', label: 'Sí' },
-                        { valor: 'no', label: 'No' },
-                      ]}
-                    />
-                  </div>
                 </div>
               </div>
 
@@ -317,7 +249,7 @@ export function Encuesta() {
                   </Boton>
                   {faltan.length > 0 && (
                     <p role="alert" className="text-[13px] font-semibold text-rojo">
-                      Responde las preguntas 1 a 5 para enviar.
+                      {faltan.length === 1 ? 'Falta 1 pregunta' : `Faltan ${faltan.length} preguntas`} por responder.
                     </p>
                   )}
                   {errorEnvio && (

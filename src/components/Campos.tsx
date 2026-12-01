@@ -114,6 +114,47 @@ export function Pildoras<T extends string>({ nombre, opciones, valor, onChange, 
   )
 }
 
+interface PildorasMultiplesProps {
+  nombre: string
+  opciones: string[]
+  valores: string[]
+  onChange: (v: string[]) => void
+  /** Opción que, al marcarse, desmarca las demás (p. ej. "Nada") */
+  exclusiva?: string
+}
+
+export function PildorasMultiples({ nombre, opciones, valores, onChange, exclusiva }: PildorasMultiplesProps) {
+  function alternar(o: string) {
+    if (valores.includes(o)) return onChange(valores.filter((v) => v !== o))
+    if (o === exclusiva) return onChange([o])
+    onChange([...valores.filter((v) => v !== exclusiva), o])
+  }
+  return (
+    <div role="group" aria-label={nombre} className="flex flex-wrap gap-2 md:gap-3">
+      {opciones.map((o) => {
+        const activa = valores.includes(o)
+        return (
+          <button
+            key={o}
+            type="button"
+            role="checkbox"
+            aria-checked={activa}
+            onClick={() => alternar(o)}
+            className={`flex items-center justify-center gap-2 rounded-full px-[18px] py-3 text-sm transition-colors md:px-[22px] md:py-3.5 md:text-[15px] ${
+              activa
+                ? 'bg-cafe font-bold text-crema'
+                : 'border-[1.5px] border-cafe/20 font-semibold text-cafe hover:border-cafe/50'
+            }`}
+          >
+            {activa && <Check size={16} className="text-naranja" aria-hidden="true" />}
+            {o}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 interface CasillaProps {
   marcada: boolean
   onChange: (v: boolean) => void
