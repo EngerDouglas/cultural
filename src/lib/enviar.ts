@@ -12,6 +12,7 @@ export class ErrorEnvio extends Error {
  *
  *   VITE_RESERVAS_URL  → reservaciones
  *   VITE_ENCUESTA_URL  → encuesta de satisfacción
+ *   VITE_ASISTENCIA_URL → confirmación de asistencia
  *
  * Mientras no haya endpoint configurado, en desarrollo se registra en consola y se
  * simula la respuesta; en producción se lanza un error para no confirmar algo que no se guardó.
@@ -44,4 +45,5 @@ export async function enviarFormulario(url: string | undefined, datos: unknown):
 export const endpoints = {
   reservas: import.meta.env.VITE_RESERVAS_URL as string | undefined,
   encuesta: import.meta.env.VITE_ENCUESTA_URL as string | undefined,
+  asistencia: import.meta.env.VITE_ASISTENCIA_URL as string | undefined,
 }
