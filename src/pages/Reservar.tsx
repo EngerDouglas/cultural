@@ -1,4 +1,4 @@
-import { Calendar, CircleCheck, Clock4, GraduationCap, MapPin, Mic, Minus, Plus, Ticket } from 'lucide-react'
+import { Calendar, CircleCheck, Clock4, GraduationCap, MapPin, Mic, Ticket } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Boton } from '../components/Boton'
 import { Campo, Casilla, Pildoras, Selector } from '../components/Campos'
@@ -8,7 +8,6 @@ import { evento, img } from '../lib/evento'
 
 type Perfil = 'estudiante' | 'profesional' | 'otro'
 
-const MAX_CUPOS = 5
 const comoSeEntero = ['Redes sociales', 'Por un amigo o compañero', 'En mi universidad', 'Correo o WhatsApp', 'Otro']
 
 function ResumenEvento() {
@@ -90,7 +89,6 @@ export function Reservar() {
   const [telefono, setTelefono] = useState('')
   const [institucion, setInstitucion] = useState('')
   const [perfil, setPerfil] = useState<Perfil>('estudiante')
-  const [cupos, setCupos] = useState(1)
   const [comoSeEnteroValor, setComoSeEntero] = useState('')
   const [acepta, setAcepta] = useState(false)
   const [errores, setErrores] = useState<Errores>({})
@@ -121,7 +119,6 @@ export function Reservar() {
         telefono: telefono.trim(),
         institucion: institucion.trim(),
         perfil,
-        cupos,
         comoSeEntero: comoSeEnteroValor,
         aceptaAvisos: acepta,
       })
@@ -151,7 +148,7 @@ export function Reservar() {
         </div>
 
         {listo ? (
-          <Confirmacion nombre={nombre} cupos={cupos} />
+          <Confirmacion nombre={nombre} />
         ) : (
           <form
             noValidate
@@ -234,35 +231,6 @@ export function Reservar() {
                   ]}
                 />
               </div>
-              <div className="flex flex-col gap-2 md:w-[200px]">
-                <span className="hidden text-sm font-bold md:block">Cupos</span>
-                <div className="flex h-[62px] items-center justify-between rounded-[14px] border-[1.5px] border-cafe/15 bg-white pr-3 pl-4 md:h-[52px] md:px-1.5">
-                  <span className="text-[15px] font-bold md:hidden">Cupos</span>
-                  <div className="flex items-center gap-4 md:w-full md:justify-between">
-                    <button
-                      type="button"
-                      onClick={() => setCupos((c) => Math.max(1, c - 1))}
-                      disabled={cupos <= 1}
-                      className="flex size-[38px] items-center justify-center rounded-[10px] bg-arena disabled:opacity-50 md:size-10"
-                      aria-label="Quitar un cupo"
-                    >
-                      <Minus size={16} />
-                    </button>
-                    <span className="text-[17px] font-extrabold" aria-live="polite">
-                      {cupos}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setCupos((c) => Math.min(MAX_CUPOS, c + 1))}
-                      disabled={cupos >= MAX_CUPOS}
-                      className="flex size-[38px] items-center justify-center rounded-[10px] bg-rojo text-crema disabled:opacity-50 md:size-10"
-                      aria-label="Agregar un cupo"
-                    >
-                      <Plus size={16} />
-                    </button>
-                  </div>
-                </div>
-              </div>
             </div>
 
             <Selector
@@ -305,7 +273,7 @@ export function Reservar() {
   )
 }
 
-function Confirmacion({ nombre, cupos }: { nombre: string; cupos: number }) {
+function Confirmacion({ nombre }: { nombre: string }) {
   const primerNombre = nombre.trim().split(/\s+/)[0]
   return (
     <section className="flex flex-col items-center gap-5 px-6 py-14 text-center md:flex-1 md:justify-center md:rounded-[28px] md:bg-papel md:px-16 md:shadow-[0_20px_50px_rgb(73_30_13/0.12)]">
@@ -314,7 +282,7 @@ function Confirmacion({ nombre, cupos }: { nombre: string; cupos: number }) {
         ¡Gracias, {primerNombre}! Recibimos tu reservación.
       </h1>
       <p className="max-w-[480px] text-base leading-relaxed text-cafe/80">
-        Reservaste {cupos === 1 ? '1 cupo' : `${cupos} cupos`} para Conferencia Cultural. Te enviaremos la confirmación
+        Tu cupo para Conferencia Cultural está reservado. Te enviaremos la confirmación
         por correo.
       </p>
       <ul className="flex flex-col gap-2 rounded-2xl bg-arena px-6 py-5 text-left text-[15px] font-semibold">

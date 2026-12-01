@@ -21,7 +21,6 @@ const COLUMNAS = [
   ['telefono', 'Teléfono'],
   ['institucion', 'Institución'],
   ['perfil', 'Perfil'],
-  ['cupos', 'Cupos'],
   ['comoSeEntero', 'Cómo se enteró'],
   ['aceptaAvisos', 'Acepta avisos'],
 ]
@@ -44,7 +43,6 @@ function doPost(e) {
       COLUMNAS.map(([clave]) => {
         const v = datos[clave]
         if (clave === 'perfil') return PERFILES[v] || ''
-        if (clave === 'cupos') return Number(v) || 1
         if (typeof v === 'boolean') return v ? 'Sí' : 'No'
         // Prefijo ' para que Sheets no convierta teléfonos ni textos con "=" o "+"
         return v == null ? '' : "'" + String(v).slice(0, 200)
