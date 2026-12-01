@@ -1,0 +1,10 @@
+{
+  "name": "cultural",
+  "account_id": "8ad0c21f4ba6a459851ac23e8281e096",
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    "directory": "./dist",
+    // /reservar y /encuesta las resuelve React Router → servir index.html
+    "not_found_handling": "single-page-application"
+  }
+}
