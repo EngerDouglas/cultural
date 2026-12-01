@@ -20,36 +20,18 @@ function Pregunta({ titulo, ayuda, children, error }: { titulo: string; ayuda?: 
   )
 }
 
-/** Preguntas de una sola opción (1–8). La clave es el nombre del campo que se envía. */
-const unicas = [
-  { clave: 'satisfaccion', titulo: '¿Qué tan satisfecho(a) quedaste con la conferencia?', opciones: ['Muy satisfecho', 'Satisfecho', 'Neutral', 'Insatisfecho'] },
-  { clave: 'conferencista', titulo: `¿Cómo calificas la presentación de ${evento.conferencista.nombre}?`, opciones: ['Excelente', 'Buena', 'Regular', 'Por mejorar'] },
-  { clave: 'organizacion', titulo: '¿Cómo calificas la organización del evento?', opciones: ['Excelente', 'Buena', 'Regular', 'Por mejorar'] },
-  { clave: 'claridad', titulo: '¿Qué tan claro te resultó el tema “La marca como participante cultural”?', opciones: ['Muy claro', 'Algo claro', 'Poco claro'] },
-  { clave: 'utilidadCaso', titulo: `¿Qué tan útil fue el caso de ${evento.marca} como referente?`, opciones: ['Muy útil', 'Útil', 'Poco útil'] },
+type Def = { clave: string; titulo: string; opciones: string[]; multiple?: boolean; exclusiva?: string }
+
+/** Preguntas en orden. La clave es el nombre del campo que se envía a la hoja. */
+const preguntas: Def[] = [
+  { clave: 'satisfaccion', titulo: '¿Qué tan satisfecho quedaste con la conferencia?', opciones: ['Muy satisfecho', 'Satisfecho', 'Neutral', 'Insatisfecho'] },
+  { clave: 'presentacionOrganizacion', titulo: '¿Cómo calificas la presentación y organización del evento?', opciones: ['Excelente', 'Buena', 'Regular', 'Por mejorar'] },
+  { clave: 'contenido', titulo: '¿Qué tan claro y útil fue el contenido presentado?', opciones: ['Muy claro y útil', 'Claro y útil', 'Poco claro', 'Nada útil'] },
   { clave: 'duracion', titulo: '¿Cómo evalúas la duración de la conferencia?', opciones: ['Muy corta', 'Adecuada', 'Muy larga'] },
-  { clave: 'recomendacion', titulo: '¿Qué tan probable es que recomiendes esta conferencia?', opciones: ['Muy probable', 'Probable', 'Poco probable', 'Nada probable'] },
+  { clave: 'temasInteres', titulo: '¿Qué temas te resultaron más interesantes?', multiple: true, opciones: ['Identidad', 'Tradiciones', 'Cultura', 'El café como símbolo dominicano'] },
+  { clave: 'mejoras', titulo: '¿Qué mejorarías para una próxima edición?', multiple: true, exclusiva: 'Nada, todo estuvo bien', opciones: ['Más interacción', 'Más ejemplos de marcas', 'Mejor sonido o espacio', 'Más tiempo para preguntas', 'Nada, todo estuvo bien'] },
+  { clave: 'recomendaria', titulo: `¿Recomendarías la conferencia y asistirías a otro evento de ${evento.organiza}?`, opciones: ['Sí, ambas', 'Recomendaría la conferencia', 'Asistiría a otro evento', 'No'] },
   { clave: 'comoSeEntero', titulo: '¿Cómo te enteraste del evento?', opciones: ['Redes sociales', 'Universidad o institución', 'Amigos o colegas', 'Otro'] },
-] as const
-
-/** Selección múltiple (9–10) */
-const multiples = [
-  { clave: 'temasInteres', titulo: '¿Qué temas te resultaron más interesantes?', opciones: ['Identidad', 'Tradiciones', 'Cultura', 'Café como símbolo dominicano'] },
-  { clave: 'mejoras', titulo: '¿Qué mejorarías para la próxima edición?', opciones: ['Más interacción', 'Más ejemplos de marcas', 'Mejor sonido o espacio', 'Más tiempo para preguntas', 'Nada'], exclusiva: 'Nada' },
-] as const
-
-/** Sí / No (11–15) */
-const siNo = [
-  { clave: 'cambioVisionMarcas', titulo: '¿Cambió tu forma de ver a las marcas después de la conferencia?' },
-  { clave: 'marcaParteCultura', titulo: '¿Consideras que una marca puede ser parte de la cultura de un país?' },
-  { clave: 'ejemplosAyudaron', titulo: '¿Los ejemplos presentados te ayudaron a entender el concepto?' },
-  { clave: 'asistiriaOtro', titulo: `¿Asistirías a otro evento de ${evento.organiza}?` },
-  { clave: 'estudiante', titulo: '¿Eres estudiante?' },
-] as const
-
-const opcionesSiNo = [
-  { valor: 'Sí', label: 'Sí' },
-  { valor: 'No', label: 'No' },
 ]
 
 export function Encuesta() {
@@ -69,8 +51,9 @@ export function Encuesta() {
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault()
     const f: string[] = [
-      ...[...unicas, ...siNo].filter((p) => !respuestas[p.clave]).map((p) => p.clave),
-      ...multiples.filter((p) => !seleccion[p.clave]?.length).map((p) => p.clave),
+      ...preguntas
+        .filter((p) => (p.multiple ? !seleccion[p.clave]?.length : !respuestas[p.clave]))
+        .map((p) => p.clave),
     ]
     setFaltan(f)
     if (f.length) {
@@ -82,9 +65,7 @@ export function Encuesta() {
     setErrorEnvio('')
     try {
       await enviarFormulario(endpoints.encuesta, {
-        ...Object.fromEntries(unicas.map((p) => [p.clave, respuestas[p.clave]])),
-        ...Object.fromEntries(multiples.map((p) => [p.clave, seleccion[p.clave]])),
-        ...Object.fromEntries(siNo.map((p) => [p.clave, respuestas[p.clave]])),
+        ...Object.fromEntries(preguntas.map((p) => [p.clave, p.multiple ? seleccion[p.clave] : respuestas[p.clave]])),
         nombre: nombre.trim(),
         correo: correo.trim(),
         avisos,
@@ -152,63 +133,33 @@ export function Encuesta() {
               </div>
 
               <div className="flex flex-col gap-8 px-5 pt-6 pb-8 md:gap-10 md:px-10 md:pt-10 md:pb-12">
-                {unicas.map((p, i) => (
-                  <div key={p.clave} id={`p-${p.clave}`}>
-                    <Pregunta titulo={`${i + 1}. ${p.titulo}`} error={faltan.includes(p.clave)}>
-                      <Pildoras
-                        nombre={p.titulo}
-                        valor={respuestas[p.clave] ?? ''}
-                        onChange={(v) => responder(p.clave, v)}
-                        apiladas={p.opciones.length > 3}
-                        opciones={p.opciones.map((o) => ({ valor: o, label: o }))}
-                      />
-                    </Pregunta>
-                  </div>
-                ))}
-
-                {multiples.map((p, i) => (
+                {preguntas.map((p, i) => (
                   <div key={p.clave} id={`p-${p.clave}`}>
                     <Pregunta
-                      titulo={`${unicas.length + i + 1}. ${p.titulo}`}
-                      ayuda="Puedes marcar varias."
+                      titulo={`${i + 1}. ${p.titulo}`}
+                      ayuda={p.multiple ? 'Puedes marcar varias.' : undefined}
                       error={faltan.includes(p.clave)}
                     >
-                      <PildorasMultiples
-                        nombre={p.titulo}
-                        opciones={[...p.opciones]}
-                        valores={seleccion[p.clave] ?? []}
-                        onChange={(v) => seleccionar(p.clave, v)}
-                        exclusiva={'exclusiva' in p ? p.exclusiva : undefined}
-                      />
+                      {p.multiple ? (
+                        <PildorasMultiples
+                          nombre={p.titulo}
+                          opciones={p.opciones}
+                          valores={seleccion[p.clave] ?? []}
+                          onChange={(v) => seleccionar(p.clave, v)}
+                          exclusiva={p.exclusiva}
+                        />
+                      ) : (
+                        <Pildoras
+                          nombre={p.titulo}
+                          valor={respuestas[p.clave] ?? ''}
+                          onChange={(v) => responder(p.clave, v)}
+                          apiladas={p.opciones.length > 3}
+                          opciones={p.opciones.map((o) => ({ valor: o, label: o }))}
+                        />
+                      )}
                     </Pregunta>
                   </div>
                 ))}
-
-                <div className="flex flex-col gap-6 border-t border-cafe/10 pt-7">
-                  {siNo.map((p, i) => (
-                    <div
-                      key={p.clave}
-                      id={`p-${p.clave}`}
-                      className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-6"
-                    >
-                      <div className="flex flex-col gap-1">
-                        <span className="text-[16px] leading-snug font-extrabold md:text-[17px]">
-                          {unicas.length + multiples.length + i + 1}. {p.titulo}
-                        </span>
-                        {faltan.includes(p.clave) && (
-                          <span className="text-[13px] font-semibold text-rojo">Responde esta pregunta.</span>
-                        )}
-                      </div>
-                      <Pildoras
-                        nombre={p.titulo}
-                        valor={respuestas[p.clave] ?? ''}
-                        onChange={(v) => responder(p.clave, v)}
-                        className="shrink-0"
-                        opciones={opcionesSiNo}
-                      />
-                    </div>
-                  ))}
-                </div>
 
                 <div className="flex flex-col gap-4 border-t border-cafe/10 pt-7">
                   <p className="flex items-center gap-2.5">
