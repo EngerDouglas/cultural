@@ -80,7 +80,6 @@ interface Errores {
   nombre?: string
   correo?: string
   sexo?: string
-  acepta?: string
 }
 
 export function Reservar() {
@@ -100,7 +99,6 @@ export function Reservar() {
     if (nombre.trim().length < 3) e.nombre = 'Escribe tu nombre completo.'
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) e.correo = 'Escribe un correo válido.'
     if (!sexo) e.sexo = 'Elige una opción.'
-    if (!acepta) e.acepta = 'Necesitamos tu permiso para enviarte la confirmación.'
     return e
   }
 
@@ -237,7 +235,6 @@ export function Reservar() {
               <Casilla marcada={acepta} onChange={setAcepta}>
                 Acepto recibir la confirmación y avisos del evento por correo.
               </Casilla>
-              {errores.acepta && <p className="text-[13px] font-semibold text-rojo">{errores.acepta}</p>}
             </div>
 
             <div className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-2 border-t border-cafe/10 bg-papel px-5 pt-4 pb-7 md:static md:flex-row md:items-center md:justify-between md:border-t md:bg-transparent md:px-0 md:pt-5 md:pb-0">
