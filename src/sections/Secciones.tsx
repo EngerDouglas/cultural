@@ -197,6 +197,28 @@ export function InformacionEvento() {
   )
 }
 
+const misionVision = [
+  {
+    titulo: 'Misión',
+    texto:
+      'Crear, producir y organizar eventos y experiencias memorables que conecten personas, marcas y comunidades, a través de propuestas creativas, una planificación estratégica y una ejecución cuidada de cada detalle.',
+  },
+  {
+    titulo: 'Visión',
+    texto:
+      'Ser una empresa referente en la creación y producción de eventos en República Dominicana, reconocida por su creatividad, innovación y capacidad de transformar ideas en experiencias que generan conexiones y aportan valor a la sociedad.',
+  },
+]
+
+const valores = [
+  { titulo: 'Creatividad', texto: 'Transformamos ideas en experiencias originales que despiertan emociones y dejan huella.' },
+  { titulo: 'Compromiso', texto: 'Asumimos cada proyecto con responsabilidad, dedicación y pasión por alcanzar resultados de calidad.' },
+  { titulo: 'Excelencia', texto: 'Cuidamos cada detalle para garantizar experiencias bien planificadas y ejecutadas.' },
+  { titulo: 'Innovación', texto: 'Buscamos nuevas formas de crear, comunicar y conectar con las personas a través de los eventos.' },
+  { titulo: 'Conexión', texto: 'Creemos en el poder de los eventos para unir personas, marcas y comunidades.' },
+  { titulo: 'Identidad cultural', texto: 'Promovemos experiencias que valoran nuestra cultura, nuestras raíces y las expresiones que nos representan.' },
+]
+
 export function Organiza() {
   return (
     <section className="bg-hueso px-6 py-12 md:px-[120px] md:py-24">
@@ -210,6 +232,28 @@ export function Organiza() {
           CELABI EVENTOS es la empresa responsable de la producción y organización de Conferencia Cultural. Se encarga de
           que cada detalle de la experiencia esté a la altura de la conversación.
         </p>
+      </div>
+
+      <div className="mx-auto mt-10 flex max-w-[1200px] flex-col gap-10 md:mt-20 md:gap-16">
+        <div className="grid gap-8 md:grid-cols-2 md:gap-20">
+          {misionVision.map((m) => (
+            <div key={m.titulo} className="flex flex-col gap-3 md:gap-4">
+              <h3 className="text-2xl font-extrabold tracking-tight md:text-[30px]">{m.titulo}</h3>
+              <p className="text-base leading-relaxed text-cafe/80 md:text-lg">{m.texto}</p>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-col gap-6 md:gap-8">
+          <h3 className="text-2xl font-extrabold tracking-tight md:text-[30px]">Valores</h3>
+          <ul className="grid gap-6 md:grid-cols-3 md:gap-x-6 md:gap-y-10">
+            {valores.map((v) => (
+              <li key={v.titulo} className="flex flex-col gap-2 border-t-2 border-naranja pt-4 md:gap-2.5 md:pt-5">
+                <h4 className="text-base font-extrabold md:text-[17px]">{v.titulo}</h4>
+                <p className="text-[15px] leading-normal text-cafe/80">{v.texto}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   )
